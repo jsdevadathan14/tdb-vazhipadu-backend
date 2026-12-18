@@ -1,5 +1,6 @@
 package com.tdb.vazhipadu.offering;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -14,12 +15,13 @@ public final class OfferingDtos {
 
     /**
      * Used for create and update. {@code active} defaults to true on create and is left unchanged on
-     * update when omitted.
+     * update when omitted. The price cap keeps the largest order (20 lines x 100 qty) inside DECIMAL(12,2).
      */
     public record OfferingRequest(
             @NotBlank @Size(max = 100) String name,
             @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0")
-            @Digits(integer = 10, fraction = 2, message = "must have at most 2 decimal places") BigDecimal price,
+            @DecimalMax(value = "100000.00", message = "must be at most 100000.00")
+            @Digits(integer = 6, fraction = 2, message = "must have at most 2 decimal places") BigDecimal price,
             Boolean active) {
     }
 

@@ -98,6 +98,10 @@ class OfferingApiTest extends ApiTestSupport {
         postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "Archana", "price", "10.005"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("price"));
+
+        postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "Archana", "price", "100000.01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("price"));
     }
 
     @Test
