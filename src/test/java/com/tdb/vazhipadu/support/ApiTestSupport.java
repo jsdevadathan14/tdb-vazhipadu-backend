@@ -9,8 +9,10 @@ import com.tdb.vazhipadu.common.ClockConfig;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,7 +24,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Full-stack API tests against the real H2 schema, with the clock pinned to 18 Dec 2026, 12:00 IST. */
+/**
+ * Full-stack API tests against the real H2 schema. The clock is pinned to 18 Dec 2026, 12:00 IST before
+ * every test; a test may move it with {@link #setClock(Instant)} (e.g. to place an order at 00:15 IST).
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(ApiTestSupport.FixedClock.class)
@@ -37,14 +42,55 @@ public abstract class ApiTestSupport {
     @Autowired
     protected ObjectMapper objectMapper;
 
+    @Autowired
+    private MutableClock clock;
+
     @TestConfiguration
     static class FixedClock {
 
         @Bean
         @Primary
-        Clock fixedClock() {
-            return Clock.fixed(NOW, ClockConfig.IST);
+        MutableClock fixedClock() {
+            return new MutableClock(NOW);
         }
+    }
+
+    /** A settable clock in IST, so tests can place orders at chosen instants. */
+    public static final class MutableClock extends Clock {
+
+        private volatile Instant instant;
+
+        MutableClock(Instant instant) {
+            this.instant = instant;
+        }
+
+        void set(Instant instant) {
+            this.instant = instant;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ClockConfig.IST;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(instant, zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return instant;
+        }
+    }
+
+    @BeforeEach
+    void resetClock() {
+        clock.set(NOW);
+    }
+
+    protected void setClock(Instant instant) {
+        clock.set(instant);
     }
 
     protected ResultActions postJson(String url, Object body) throws Exception {
