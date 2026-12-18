@@ -1,0 +1,87 @@
+package com.tdb.vazhipadu.offering;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.tdb.vazhipadu.support.ApiTestSupport;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+
+class OfferingApiTest extends ApiTestSupport {
+
+    @Test
+    void createsAndListsOfferingsForATemple() throws Exception {
+        long templeId = createTemple();
+        createOffering(templeId, "Pushpanjali", "30.00", true);
+        createOffering(templeId, "Archana", "50", false);
+
+        mockMvc.perform(get("/api/temples/{id}/offerings", templeId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Archana"))
+                .andExpect(jsonPath("$[0].active").value(false))
+                .andExpect(jsonPath("$[1].name").value("Pushpanjali"));
+
+        mockMvc.perform(get("/api/temples/{id}/offerings", templeId).param("active", "true"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Pushpanjali"));
+    }
+
+    @Test
+    void activeDefaultsToTrueOnCreate() throws Exception {
+        long templeId = createTemple();
+        postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "Ganapathi Homam", "price", "150"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void updatesPriceAndDeactivatesAnOffering() throws Exception {
+        long templeId = createTemple();
+        long offeringId = createOffering(templeId, "Pushpanjali", "30", true);
+
+        mockMvc.perform(put("/api/temples/{t}/offerings/{o}", templeId, offeringId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pushpanjali\",\"price\":35.50,\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(35.50))
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    void rejectsDuplicateOfferingNameInSameTempleIgnoringCase() throws Exception {
+        long templeId = createTemple();
+        createOffering(templeId, "Archana", "50", true);
+
+        postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "archana", "price", "60"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_OFFERING"));
+    }
+
+    @Test
+    void rejectsInvalidPriceWithFieldErrors() throws Exception {
+        long templeId = createTemple();
+
+        postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "Archana", "price", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("price"));
+
+        postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "Archana", "price", "10.005"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("price"));
+    }
+
+    @Test
+    void unknownTempleReturns404InTheStandardErrorFormat() throws Exception {
+        mockMvc.perform(get("/api/temples/{id}/offerings", 999_999))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.code").value("TEMPLE_NOT_FOUND"))
+                .andExpect(jsonPath("$.path").value("/api/temples/999999/offerings"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+}
