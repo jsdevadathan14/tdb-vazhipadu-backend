@@ -60,6 +60,9 @@ public class OrderService {
             }
         }
 
+        // Lock limited offerings first, so their limits are read under the lock and every concurrent
+        // booking of the same offering waits here until this transaction commits or rolls back.
+        List<Offering> limited = offerings.lockLimitedForBooking(seen);
         Map<Long, Offering> byId = offerings.findAllById(seen).stream()
                 .collect(Collectors.toMap(Offering::getId, Function.identity()));
 
@@ -68,7 +71,29 @@ public class OrderService {
         for (OrderItemRequest item : request.items()) {
             order.addItem(bookable(byId.get(item.offeringId()), item.offeringId(), templeId), item.quantity());
         }
+        enforceDailyLimits(templeId, request.vazhipaduDate(), limited, request);
         return OrderResponse.from(orders.save(order));
+    }
+
+    /**
+     * Check-then-insert is safe only because the offering rows are locked: the count below cannot change
+     * until this transaction ends, and the next waiter counts after our insert has committed.
+     */
+    private void enforceDailyLimits(Long templeId, LocalDate date, List<Offering> limited,
+                                    PlaceOrderRequest request) {
+        for (Offering offering : limited) {
+            int requested = request.items().stream()
+                    .filter(item -> item.offeringId().equals(offering.getId()))
+                    .mapToInt(OrderItemRequest::quantity)
+                    .sum();
+            long booked = orders.bookedQuantity(templeId, offering.getId(), date, OrderStatus.BOOKED);
+            long remaining = Math.max(0, offering.getDailyLimit() - booked);
+            if (requested > remaining) {
+                throw ApiException.conflict(ErrorCodes.DAILY_LIMIT_EXCEEDED,
+                        "'" + offering.getName() + "' has " + remaining + " of " + offering.getDailyLimit()
+                                + " left on " + date + "; requested " + requested);
+            }
+        }
     }
 
     /**
