@@ -117,7 +117,7 @@ class OrderSearchApiTest extends ApiTestSupport {
         mockMvc.perform(get(ordersUrl()).param("status", "DONE"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("status"))
-                .andExpect(jsonPath("$.fieldErrors[0].message").value("must be one of [BOOKED]"));
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("must be one of [BOOKED, CANCELLED]"));
 
         mockMvc.perform(get(ordersUrl()).param("date", "25-12-2026"))
                 .andExpect(status().isBadRequest())

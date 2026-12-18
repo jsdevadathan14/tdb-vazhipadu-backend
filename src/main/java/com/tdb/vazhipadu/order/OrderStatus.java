@@ -1,5 +1,6 @@
 package com.tdb.vazhipadu.order;
 
 public enum OrderStatus {
-    BOOKED
+    BOOKED,
+    CANCELLED
 }

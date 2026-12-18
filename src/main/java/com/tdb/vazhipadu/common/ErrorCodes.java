@@ -18,6 +18,8 @@ public final class ErrorCodes {
     public static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     public static final String DAILY_LIMIT_EXCEEDED = "DAILY_LIMIT_EXCEEDED";
     public static final String BOOKING_BUSY = "BOOKING_BUSY";
+    public static final String ORDER_ALREADY_CANCELLED = "ORDER_ALREADY_CANCELLED";
+    public static final String ORDER_ALREADY_PERFORMED = "ORDER_ALREADY_PERFORMED";
 
     private ErrorCodes() {
     }
