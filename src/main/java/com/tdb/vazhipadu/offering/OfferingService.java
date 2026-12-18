@@ -2,6 +2,8 @@ package com.tdb.vazhipadu.offering;
 
 import com.tdb.vazhipadu.common.ApiException;
 import com.tdb.vazhipadu.common.ErrorCodes;
+import com.tdb.vazhipadu.common.PageResponse;
+import com.tdb.vazhipadu.common.Paging;
 import com.tdb.vazhipadu.offering.OfferingDtos.OfferingRequest;
 import com.tdb.vazhipadu.offering.OfferingDtos.OfferingResponse;
 import com.tdb.vazhipadu.temple.Temple;
@@ -10,7 +12,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,12 +56,13 @@ public class OfferingService {
     }
 
     @Transactional(readOnly = true)
-    public List<OfferingResponse> list(Long templeId, Boolean active) {
+    public PageResponse<OfferingResponse> list(Long templeId, Boolean active, int page, int size) {
+        Pageable pageable = Paging.of(page, size, Sort.by("name", "id"));
         templeService.getEntity(templeId);
-        List<Offering> found = active == null
-                ? offerings.findByTempleIdOrderByNameAscIdAsc(templeId)
-                : offerings.findByTempleIdAndActiveOrderByNameAscIdAsc(templeId, active);
-        return found.stream().map(OfferingResponse::from).toList();
+        Page<Offering> found = active == null
+                ? offerings.findByTempleId(templeId, pageable)
+                : offerings.findByTempleIdAndActive(templeId, active, pageable);
+        return PageResponse.from(found, OfferingResponse::from);
     }
 
     @Transactional(readOnly = true)

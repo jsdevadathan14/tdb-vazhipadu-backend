@@ -28,14 +28,52 @@ class OfferingApiTest extends ApiTestSupport {
 
         mockMvc.perform(get("/api/temples/{id}/offerings", templeId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].name").value("Archana"))
-                .andExpect(jsonPath("$[0].active").value(false))
-                .andExpect(jsonPath("$[1].name").value("Pushpanjali"));
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].name").value("Archana"))
+                .andExpect(jsonPath("$.content[0].active").value(false))
+                .andExpect(jsonPath("$.content[1].name").value("Pushpanjali"));
 
         mockMvc.perform(get("/api/temples/{id}/offerings", templeId).param("active", "true"))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].name").value("Pushpanjali"));
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Pushpanjali"));
+    }
+
+    @Test
+    void offeringListIsPagedByNameThenId() throws Exception {
+        long templeId = createTemple();
+        createOffering(templeId, "Pushpanjali", "30", true);
+        createOffering(templeId, "Archana", "50", true);
+        createOffering(templeId, "Ganapathi Homam", "150", true);
+
+        mockMvc.perform(get("/api/temples/{id}/offerings", templeId).param("page", "1").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Pushpanjali"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+    }
+
+    @Test
+    void rejectsPageSizeAboveTheCapAndNegativePage() throws Exception {
+        mockMvc.perform(get("/api/temples").param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("size"));
+
+        mockMvc.perform(get("/api/temples").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("page"));
+    }
+
+    @Test
+    void templeListIsPaged() throws Exception {
+        createTemple();
+        mockMvc.perform(get("/api/temples").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.size").value(1));
     }
 
     @Test

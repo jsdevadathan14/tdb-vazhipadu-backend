@@ -2,11 +2,12 @@ package com.tdb.vazhipadu.temple;
 
 import com.tdb.vazhipadu.common.ApiException;
 import com.tdb.vazhipadu.common.ErrorCodes;
+import com.tdb.vazhipadu.common.PageResponse;
+import com.tdb.vazhipadu.common.Paging;
 import com.tdb.vazhipadu.temple.TempleDtos.CreateTempleRequest;
 import com.tdb.vazhipadu.temple.TempleDtos.TempleResponse;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +33,8 @@ public class TempleService {
     }
 
     @Transactional(readOnly = true)
-    public List<TempleResponse> list() {
-        return temples.findAll(Sort.by("name", "id")).stream().map(TempleResponse::from).toList();
+    public PageResponse<TempleResponse> list(int page, int size) {
+        return PageResponse.from(temples.findAll(Paging.of(page, size, Sort.by("name", "id"))), TempleResponse::from);
     }
 
     @Transactional(readOnly = true)

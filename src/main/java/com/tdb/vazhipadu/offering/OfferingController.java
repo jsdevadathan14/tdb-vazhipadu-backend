@@ -1,9 +1,10 @@
 package com.tdb.vazhipadu.offering;
 
+import com.tdb.vazhipadu.common.PageResponse;
+import com.tdb.vazhipadu.common.Paging;
 import com.tdb.vazhipadu.offering.OfferingDtos.OfferingRequest;
 import com.tdb.vazhipadu.offering.OfferingDtos.OfferingResponse;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,9 +33,11 @@ public class OfferingController {
     }
 
     @GetMapping
-    public List<OfferingResponse> list(@PathVariable Long templeId,
-                                       @RequestParam(required = false) Boolean active) {
-        return offeringService.list(templeId, active);
+    public PageResponse<OfferingResponse> list(@PathVariable Long templeId,
+                                               @RequestParam(required = false) Boolean active,
+                                               @RequestParam(defaultValue = "0") int page,
+                                               @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size) {
+        return offeringService.list(templeId, active, page, size);
     }
 
     @GetMapping("/{offeringId}")
