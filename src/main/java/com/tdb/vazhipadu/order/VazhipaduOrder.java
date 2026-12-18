@@ -63,6 +63,9 @@ public class VazhipaduOrder {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<OrderItem> items = new ArrayList<>();
@@ -87,6 +90,20 @@ public class VazhipaduOrder {
         OrderItem item = new OrderItem(this, offering, quantity);
         items.add(item);
         totalAmount = Money.of(totalAmount.add(item.getLineTotal()));
+    }
+
+    /** Callers check the business rules first; this only records the transition. */
+    public void cancel(Instant at) {
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledAt = at;
+    }
+
+    public boolean isCancelled() {
+        return status == OrderStatus.CANCELLED;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
     }
 
     public Long getId() {

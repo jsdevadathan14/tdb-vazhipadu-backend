@@ -41,12 +41,13 @@ public final class OrderDtos {
             OrderStatus status,
             BigDecimal totalAmount,
             Instant createdAt,
+            Instant cancelledAt,
             List<OrderItemResponse> items) {
 
         static OrderResponse from(VazhipaduOrder order) {
             return new OrderResponse(order.getId(), order.getTemple().getId(), order.getDevoteeName(),
                     order.getPhone(), order.getNakshatra(), order.getVazhipaduDate(), order.getStatus(),
-                    order.getTotalAmount(), order.getCreatedAt(),
+                    order.getTotalAmount(), order.getCreatedAt(), order.getCancelledAt(),
                     order.getItems().stream().map(OrderItemResponse::from).toList());
         }
     }

@@ -121,6 +121,26 @@ public class OrderService {
         return new CursorPage<>(page, size, nextCursor);
     }
 
+    /**
+     * Cancels a booked order. Its quantity stops counting towards the daily limit and it drops out of
+     * the collection report, because both only count BOOKED orders.
+     */
+    @Transactional
+    public OrderResponse cancel(Long orderId) {
+        VazhipaduOrder order = orders.findByIdForUpdate(orderId)
+                .orElseThrow(() -> ApiException.notFound(ErrorCodes.ORDER_NOT_FOUND, "Order " + orderId + " not found"));
+        if (order.isCancelled()) {
+            throw ApiException.conflict(ErrorCodes.ORDER_ALREADY_CANCELLED,
+                    "Order " + orderId + " was already cancelled at " + order.getCancelledAt());
+        }
+        if (order.getVazhipaduDate().isBefore(LocalDate.now(clock))) {
+            throw ApiException.unprocessable(ErrorCodes.ORDER_ALREADY_PERFORMED,
+                    "Order " + orderId + " was for " + order.getVazhipaduDate() + " and can no longer be cancelled");
+        }
+        order.cancel(Instant.now(clock));
+        return OrderResponse.from(order);
+    }
+
     @Transactional(readOnly = true)
     public OrderResponse get(Long orderId) {
         return orders.findWithItemsById(orderId)
