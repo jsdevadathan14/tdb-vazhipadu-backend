@@ -68,8 +68,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        Class<?> type = ex.getRequiredType();
+        String message = type != null && type.isEnum()
+                ? "must be one of " + Arrays.toString(type.getEnumConstants())
+                : "has an invalid value";
         return build(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "Request validation failed",
-                List.of(new FieldErrorDetail(ex.getName(), "has an invalid value")), request);
+                List.of(new FieldErrorDetail(ex.getName(), message)), request);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
