@@ -37,21 +37,28 @@ public class Offering {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Maximum quantity that can be booked per vazhipadu date; null means unlimited. */
+    @Column(name = "daily_limit")
+    private Integer dailyLimit;
+
     protected Offering() {
     }
 
-    public Offering(Temple temple, String name, BigDecimal price, boolean active, Instant createdAt) {
+    public Offering(Temple temple, String name, BigDecimal price, boolean active, Integer dailyLimit,
+                    Instant createdAt) {
         this.temple = temple;
         this.name = name;
         this.price = price;
         this.active = active;
+        this.dailyLimit = dailyLimit;
         this.createdAt = createdAt;
     }
 
-    public void update(String name, BigDecimal price, boolean active) {
+    public void update(String name, BigDecimal price, boolean active, Integer dailyLimit) {
         this.name = name;
         this.price = price;
         this.active = active;
+        this.dailyLimit = dailyLimit;
     }
 
     public boolean belongsTo(Long templeId) {
@@ -76,5 +83,9 @@ public class Offering {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Integer getDailyLimit() {
+        return dailyLimit;
     }
 }

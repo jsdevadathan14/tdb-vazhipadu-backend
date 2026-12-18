@@ -64,6 +64,12 @@ public abstract class ApiTestSupport {
                 .andExpect(status().isCreated()));
     }
 
+    protected long createLimitedOffering(long templeId, String name, String price, int dailyLimit) throws Exception {
+        return id(postJson("/api/temples/" + templeId + "/offerings",
+                Map.of("name", name, "price", price, "dailyLimit", dailyLimit))
+                .andExpect(status().isCreated()));
+    }
+
     protected long id(ResultActions result) throws Exception {
         JsonNode json = objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
         return json.get("id").asLong();

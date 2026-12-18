@@ -39,7 +39,8 @@ public class OfferingService {
             throw duplicate(name);
         }
         boolean active = request.active() == null || request.active();
-        Offering offering = new Offering(temple, name, money(request.price()), active, Instant.now(clock));
+        Offering offering = new Offering(temple, name, money(request.price()), active, request.dailyLimit(),
+                Instant.now(clock));
         return OfferingResponse.from(offerings.save(offering));
     }
 
@@ -51,7 +52,7 @@ public class OfferingService {
             throw duplicate(name);
         }
         boolean active = request.active() == null ? offering.isActive() : request.active();
-        offering.update(name, money(request.price()), active);
+        offering.update(name, money(request.price()), active, request.dailyLimit());
         return OfferingResponse.from(offering);
     }
 

@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -96,6 +97,14 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
         return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCodes.UNSUPPORTED_MEDIA_TYPE,
                 "Content-Type must be application/json", List.of(), request);
+    }
+
+    /** A booking waited longer than the lock timeout behind other bookings of the same limited offering. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ApiError> handleLockTimeout(PessimisticLockingFailureException ex, HttpServletRequest request) {
+        log.warn("Lock wait timed out on {}", request.getRequestURI(), ex);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ErrorCodes.BOOKING_BUSY,
+                "Bookings for this offering are busy; please retry", List.of(), request);
     }
 
     /** Last line of defence for races the service pre-checks cannot rule out (e.g. a unique name). */
