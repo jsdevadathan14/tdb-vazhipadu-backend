@@ -1,5 +1,6 @@
 package com.tdb.vazhipadu.offering;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -7,10 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.tdb.vazhipadu.support.ApiTestSupport;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class OfferingApiTest extends ApiTestSupport {
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void createsAndListsOfferingsForATemple() throws Exception {
@@ -59,6 +67,23 @@ class OfferingApiTest extends ApiTestSupport {
         postJson("/api/temples/" + templeId + "/offerings", Map.of("name", "archana", "price", "60"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_OFFERING"));
+    }
+
+    @Test
+    void databaseRejectsCaseInsensitiveDuplicateNamesThatBypassTheServiceCheck() throws Exception {
+        long templeId = createTemple();
+        String insert = "INSERT INTO offering (temple_id, name, price, active, created_at) "
+                + "VALUES (?, ?, 50.00, TRUE, CURRENT_TIMESTAMP)";
+        jdbc.update(insert, templeId, "Archana");
+
+        assertThatThrownBy(() -> jdbc.update(insert, templeId, "ARCHANA"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        String templeName = "Temple " + UUID.randomUUID();
+        String insertTemple = "INSERT INTO temple (name, created_at) VALUES (?, CURRENT_TIMESTAMP)";
+        jdbc.update(insertTemple, templeName);
+        assertThatThrownBy(() -> jdbc.update(insertTemple, templeName.toUpperCase()))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
