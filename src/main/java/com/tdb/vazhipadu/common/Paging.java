@@ -16,9 +16,13 @@ public final class Paging {
         if (page < 0) {
             throw ApiException.invalidField("page", "must be 0 or greater");
         }
+        requireValidSize(size);
+        return PageRequest.of(page, size, sort);
+    }
+
+    public static void requireValidSize(int size) {
         if (size < 1 || size > MAX_SIZE) {
             throw ApiException.invalidField("size", "must be between 1 and " + MAX_SIZE);
         }
-        return PageRequest.of(page, size, sort);
     }
 }
