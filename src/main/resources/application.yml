@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: tdb-vazhipadu-backend
+  datasource:
+    url: jdbc:h2:mem:vazhipadu;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration

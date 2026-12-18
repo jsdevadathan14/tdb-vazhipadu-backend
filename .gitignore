@@ -1,0 +1,29 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# H2 file databases
+*.mv.db
+*.trace.db
+*.lock.db
+data/
+
+# Logs and env
+*.log
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local AI harness (skills, hooks, scripts, notes) and assignment brief: not part of the submission
+.claude/
+CLAUDE.local.md
+*.pdf

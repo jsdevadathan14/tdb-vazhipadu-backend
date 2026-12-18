@@ -1,0 +1,28 @@
+# tdb-vazhipadu-backend
+
+A vazhipadu (temple offering) booking service for a temple board. Devotees book offerings such as
+Pushpanjali or Archana for a date. Temple staff search orders, enforce daily limits, cancel orders,
+and pull a daily collection report.
+
+## Stack
+- Java 21, Spring Boot 3.5
+- Spring Web, Spring Data JPA, Bean Validation
+- H2 (in-memory) with Flyway migrations
+- JUnit 5, Spring Boot Test
+
+## Prerequisites
+- JDK 21 on `PATH` (Maven is downloaded by the wrapper)
+
+## Run the app
+```bash
+./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
+```
+The API listens on `http://localhost:8080`. The database is in-memory, so data resets on restart.
+
+## Run the tests
+```bash
+./mvnw test                   # Windows: mvnw.cmd test
+```
+
+## Pull requests
+<!-- Each problem's PR adds its own link here. -->
