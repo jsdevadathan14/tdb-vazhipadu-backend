@@ -51,6 +51,23 @@ public final class OrderDtos {
         }
     }
 
+    /** A search result row: the order without its lines, so a page is one query with no N+1 fetches. */
+    public record OrderSummary(
+            Long id,
+            String devoteeName,
+            String phone,
+            Nakshatra nakshatra,
+            LocalDate vazhipaduDate,
+            OrderStatus status,
+            BigDecimal totalAmount,
+            Instant createdAt) {
+
+        static OrderSummary from(VazhipaduOrder order) {
+            return new OrderSummary(order.getId(), order.getDevoteeName(), order.getPhone(), order.getNakshatra(),
+                    order.getVazhipaduDate(), order.getStatus(), order.getTotalAmount(), order.getCreatedAt());
+        }
+    }
+
     public record OrderItemResponse(Long offeringId, String offeringName, BigDecimal unitPrice, int quantity,
                                     BigDecimal lineTotal) {
 

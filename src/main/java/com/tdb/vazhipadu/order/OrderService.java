@@ -1,12 +1,15 @@
 package com.tdb.vazhipadu.order;
 
 import com.tdb.vazhipadu.common.ApiException;
+import com.tdb.vazhipadu.common.CursorPage;
 import com.tdb.vazhipadu.common.ErrorCodes;
+import com.tdb.vazhipadu.common.Paging;
 import com.tdb.vazhipadu.common.PhoneNumbers;
 import com.tdb.vazhipadu.offering.Offering;
 import com.tdb.vazhipadu.offering.OfferingRepository;
 import com.tdb.vazhipadu.order.OrderDtos.OrderItemRequest;
 import com.tdb.vazhipadu.order.OrderDtos.OrderResponse;
+import com.tdb.vazhipadu.order.OrderDtos.OrderSummary;
 import com.tdb.vazhipadu.order.OrderDtos.PlaceOrderRequest;
 import com.tdb.vazhipadu.temple.Temple;
 import com.tdb.vazhipadu.temple.TempleService;
@@ -14,10 +17,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,6 +69,31 @@ public class OrderService {
             order.addItem(bookable(byId.get(item.offeringId()), item.offeringId(), templeId), item.quantity());
         }
         return OrderResponse.from(orders.save(order));
+    }
+
+    /**
+     * Newest-first keyset search: fetches one row more than the page size to learn whether another
+     * page exists without running a count query.
+     */
+    @Transactional(readOnly = true)
+    public CursorPage<OrderSummary> search(Long templeId, LocalDate date, OrderStatus status, String rawPhone,
+                                           Long cursor, int size) {
+        Paging.requireValidSize(size);
+        if (cursor != null && cursor < 1) {
+            throw ApiException.invalidField("cursor", "must be a positive order id from a previous page");
+        }
+        String phone = rawPhone == null ? null : PhoneNumbers.normalize(rawPhone)
+                .orElseThrow(() -> ApiException.invalidField("phone", "must be a valid 10-digit Indian mobile number"));
+        templeService.getEntity(templeId);
+
+        var criteria = new OrderSearchCriteria(templeId, date, status, phone, cursor);
+        List<VazhipaduOrder> rows = orders.findBy(criteria.toSpecification(),
+                query -> query.sortBy(Sort.by(Sort.Direction.DESC, "id")).limit(size + 1).all());
+
+        boolean hasMore = rows.size() > size;
+        List<OrderSummary> page = rows.stream().limit(size).map(OrderSummary::from).toList();
+        Long nextCursor = hasMore ? page.get(page.size() - 1).id() : null;
+        return new CursorPage<>(page, size, nextCursor);
     }
 
     @Transactional(readOnly = true)
