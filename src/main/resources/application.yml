@@ -11,3 +11,6 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+  jackson:
+    mapper:
+      accept-case-insensitive-enums: true
